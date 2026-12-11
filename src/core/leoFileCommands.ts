@@ -2048,6 +2048,12 @@ export class FileCommands {
     } {
         const c: Commands = this.c;
 
+        // Clear all write bits before saving, matching the XML path put_v_elements().
+        // leojs_vnode() below re-sets the bit as needed, preventing orphan tnodes from deleted clones.
+        for (const v of c.all_unique_nodes()) {
+            v.clearWriteBit();
+        }
+
         const uas: { [key: string]: any } = {};
         // holds all gnx found so far, to exclude adding headlines of already defined gnx.
         const gnxSet: string[] = [];
