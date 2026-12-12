@@ -208,47 +208,47 @@ export class ExternalFilesController {
         // acquire the lock, then replace the promise inside try.
         this.idle_checking = true;
         try {
-        // Start by replacing the onIdle Promise
-        this.onIdlePromise = new Promise((resolve) => {
-            this.resolveOnIdle = resolve;
-        });
+            // Start by replacing the onIdle Promise
+            this.onIdlePromise = new Promise((resolve) => {
+                this.resolveOnIdle = resolve;
+            });
 
-        this.on_idle_count += 1;
-        let c: Commands | undefined;
-        // New in Leo 5.7: always handle delayed requests.
-        if (g.app.windowList && g.app.windowList.length) {
-            // c = g.app.log && g.app.log?.c; // ? Needed ?
-            if (c) {
-                c.outerUpdate();
-            }
-        }
-        // Fix #262: Improve performance when @bool check-for-changed-external-files is True.
-        if (this.unchecked_files && this.unchecked_files.length) {
-            // Check all external files.
-            while (this.unchecked_files.length) {
-                const ef = this.unchecked_files.pop()!; // #1959: ensure progress.
-                await this.idle_check_open_with_file(c, ef);
-            }
-        } else if (this.unchecked_commanders.length) {
-            // Check the next commander for which
-            // @bool check_for_changed_external_file is True.
-            c = this.unchecked_commanders.pop();
-            await this.idle_check_commander(c!);
-        } else {
-            // Add all commanders for which
-            // @bool check_for_changed_external_file is True.
-            this.unchecked_commanders = g.app
-                .commanders()
-                .filter((z) => this.is_enabled(z));
-
-            // this.unchecked_files = this.files.filter(z=>z.exists());
-            this.unchecked_files = [];
-            for (const file of this.files) {
-                if (await file.exists()) {
-                    this.unchecked_files.push(file);
+            this.on_idle_count += 1;
+            let c: Commands | undefined;
+            // New in Leo 5.7: always handle delayed requests.
+            if (g.app.windowList && g.app.windowList.length) {
+                // c = g.app.log && g.app.log?.c; // ? Needed ?
+                if (c) {
+                    c.outerUpdate();
                 }
             }
-        }
+            // Fix #262: Improve performance when @bool check-for-changed-external-files is True.
+            if (this.unchecked_files && this.unchecked_files.length) {
+                // Check all external files.
+                while (this.unchecked_files.length) {
+                    const ef = this.unchecked_files.pop()!; // #1959: ensure progress.
+                    await this.idle_check_open_with_file(c, ef);
+                }
+            } else if (this.unchecked_commanders.length) {
+                // Check the next commander for which
+                // @bool check_for_changed_external_file is True.
+                c = this.unchecked_commanders.pop();
+                await this.idle_check_commander(c!);
+            } else {
+                // Add all commanders for which
+                // @bool check_for_changed_external_file is True.
+                this.unchecked_commanders = g.app
+                    .commanders()
+                    .filter((z) => this.is_enabled(z));
+
+                // this.unchecked_files = this.files.filter(z=>z.exists());
+                this.unchecked_files = [];
+                for (const file of this.files) {
+                    if (await file.exists()) {
+                        this.unchecked_files.push(file);
+                    }
+                }
+            }
         } catch (exception) {
             g.es_exception(exception);
         } finally {
