@@ -88,6 +88,7 @@ export class ExternalFilesController {
     public _time_d: { [key: string]: number }; // Keys are full paths, values are modification times.
     public yesno_all_answer: string | undefined; // answer, 'yes-all', or 'no-all'
     public on_idle_count = 0;
+    public idle_checking = false; // Self-lock: skip on_idle while a scan is still running.
     public files_busy = false; // If this flag is set, on_idle will be skiped.
     public onIdlePromise: Promise<void>;
     private resolveOnIdle!: () => void;
@@ -193,11 +194,20 @@ export class ExternalFilesController {
         //
         // #1240: Note: The "asking" dialog prevents idle time.
         //
+        // self-lock. Skip this tick if a previous scan is still running.
+        // Early return must NOT replace onIdlePromise: waiters keep waiting for
+        // the in-flight scan, whose finally block will resolve it.
+        if (this.idle_checking) {
+            return;
+        }
         if (this.files_busy || !g.app || g.app.killed || g.app.restarting || g.app.reverting) {
             // #1240.
             return;
         }
 
+        // acquire the lock, then replace the promise inside try.
+        this.idle_checking = true;
+        try {
         // Start by replacing the onIdle Promise
         this.onIdlePromise = new Promise((resolve) => {
             this.resolveOnIdle = resolve;
@@ -239,7 +249,12 @@ export class ExternalFilesController {
                 }
             }
         }
-        this.resolveOnIdle(); // Done!
+        } catch (exception) {
+            g.es_exception(exception);
+        } finally {
+            this.idle_checking = false;
+            this.resolveOnIdle();
+        }
     }
     //@+node:felix.20251214160339.846: *5* efc.idle_check_commander
     /**
