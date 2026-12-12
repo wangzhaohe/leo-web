@@ -930,7 +930,8 @@ export class ExternalFilesController {
         if (!w_exists) {
             return false;
         }
-        const w_isDir = await g.os_path_isdir(p_path);
+        // Reuse the FileStat from os_path_exists: type replaces a second stat.
+        const w_isDir = w_exists.type === 'directory';
         if (w_isDir) {
             return false;
         }
@@ -943,7 +944,8 @@ export class ExternalFilesController {
         //
         // First, check the modification times.
         const old_time = this.get_time(p_path);
-        const new_time = await this.get_mtime(p_path);
+        // Reuse w_exists.mtime (ms) as seconds, matching os_path_getmtime().
+        const new_time = w_exists.mtime ? w_exists.mtime / 1000 : 0;
         if (!old_time) {
             // Initialize.
             await this.set_time(p_path, new_time);
